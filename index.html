@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Procesos Irreversibles, Probabilidad y Conducción Térmica</title>
+  <!-- Google Fonts: Outfit (modern body/headings) and JetBrains Mono (for code/equations) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome for high-quality icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- KaTeX CDN for textbook math equations rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css?v=2.1">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-logo">
+        <i class="fa-solid fa-wind logo-icon"></i>
+        <div>
+          <h1>Termodinámica Estadística</h1>
+          <p class="subtitle">Procesos Irreversibles, Probabilidad y Conducción Térmica</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <i class="fa-solid fa-flask"></i> Laboratorio PhET Style
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tab-navigation" id="tabNavigation">
+      <button class="nav-tab active" data-tab="galton">
+        <i class="fa-solid fa-shuffle"></i> Máquina de Galton
+      </button>
+      <button class="nav-tab" data-tab="math">
+        <i class="fa-solid fa-calculator"></i> Panel Matemático
+      </button>
+      <button class="nav-tab" data-tab="thermal">
+        <i class="fa-solid fa-fire-burner"></i> Conducción Térmica
+      </button>
+      <button class="nav-tab" data-tab="diffusion">
+        <i class="fa-solid fa-atom"></i> Difusión Molecular
+      </button>
+      <button class="nav-tab" data-tab="history">
+        <i class="fa-solid fa-graduation-cap"></i> Historia y Q&A
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      
+      <!-- Tab 1: Galton Board Simulation -->
+      <section class="tab-panel active" id="panel-galton">
+        <!-- Top Row: Simulation and Live Graph side by side -->
+        <div class="grid-layout">
+          <!-- Canvas Visualizer Column -->
+          <div class="visualizer-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-circle-nodes text-purple"></i> Tablero Inclinable de Galton</h2>
+              <div class="live-indicators">
+                <span class="indicator badge-left">N₁: <strong id="val-n1">0</strong></span>
+                <span class="indicator badge-right">N₂: <strong id="val-n2">0</strong></span>
+                <span class="indicator badge-purple">N₁/N: <strong id="val-frac">0.00</strong></span>
+              </div>
+            </div>
+            <!-- Canvas container with a wrapper for physical tilt rotation -->
+            <div class="canvas-tilt-wrapper" id="galton-tilt-wrapper">
+              <div class="canvas-container">
+                <canvas id="canvas-galton"></canvas>
+                <div class="canvas-overlay" id="galton-overlay">Usa los controles para inclinar el tablero</div>
+              </div>
+            </div>
+            <div class="canvas-status" id="galton-status-bar">
+              <span class="status-dot green"></span> <span id="galton-status-text">Listo para iniciar</span>
+              <span style="margin-left:auto; font-family:var(--font-mono)" id="galton-angle-label">Ángulo: 0°</span>
+            </div>
+          </div>
+
+          <!-- Live Graph A -->
+          <div class="chart-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-line text-purple"></i> Gráfico A: Fracción de Bolas (<span class="math-inline">N_1/N</span>)</h3>
+              <span class="chart-badge text-purple">En Vivo</span>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chart-galton"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Controls, info and data table -->
+        <div class="grid-layout-bottom">
+          <!-- Controls Panel -->
+          <div class="controls-card">
+            <h2><i class="fa-solid fa-sliders text-amber"></i> Controles del Tablero</h2>
+            
+            <div class="controls-inner-grid">
+              <div class="control-group">
+                <label class="control-label">
+                  <span>Número de bolas (<span class="math-inline">N</span>)</span>
+                  <span class="control-value" id="label-n-balls">50 bolas</span>
+                </label>
+                <div class="btn-group-segmented">
+                  <button class="btn-segment" data-val="10">10</button>
+                  <button class="btn-segment active" data-val="50">50</button>
+                  <button class="btn-segment" data-val="100">100</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="slider-aperture">
+                  <span>Ancho de abertura central</span>
+                  <span class="control-value" id="val-aperture">40%</span>
+                </label>
+                <input type="range" id="slider-aperture" min="10" max="80" value="40" class="premium-slider">
+                <div class="slider-ticks">
+                  <span>Estrecho</span>
+                  <span>Medio</span>
+                  <span>Ancho</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tilt and Human Controls -->
+            <div class="tilt-controls-card">
+              <span class="control-label">Controles de Inclinación (Física Humana)</span>
+              <div class="tilt-buttons-grid">
+                <button id="btn-tilt-left" class="btn btn-secondary btn-tilt">
+                  <i class="fa-solid fa-rotate-left"></i> Inclinar Izq (-20°)
+                </button>
+                <button id="btn-tilt-center" class="btn btn-secondary btn-tilt active">
+                  <i class="fa-solid fa-arrows-up-down"></i> Centrar (0°)
+                </button>
+                <button id="btn-tilt-right" class="btn btn-secondary btn-tilt">
+                  <i class="fa-solid fa-rotate-right"></i> Inclinar Der (+20°)
+                </button>
+              </div>
+              
+              <div class="action-buttons-grid">
+                <button id="btn-mix" class="btn btn-primary btn-glow-purple">
+                  <i class="fa-solid fa-shuffle"></i> Agitar / Mezclar
+                </button>
+                <button id="btn-pause-galton" class="btn btn-secondary">
+                  <i class="fa-solid fa-pause"></i> Pausar Simulación
+                </button>
+                <button id="btn-reset-galton" class="btn btn-danger">
+                  <i class="fa-solid fa-trash-can"></i> Reiniciar Todo
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data table row -->
+          <div class="data-table-card">
+            <div class="table-header">
+              <h3><i class="fa-solid fa-table text-indigo"></i> Registro de Experimentos</h3>
+              <button id="btn-export-csv" class="btn btn-success btn-small">
+                <i class="fa-solid fa-file-csv"></i> Exportar CSV
+              </button>
+            </div>
+            <div class="table-scroll-container">
+              <table class="premium-table" id="table-galton">
+                <thead>
+                  <tr>
+                    <th>Operación</th>
+                    <th>N₁ (Izq)</th>
+                    <th>N₂ (Der)</th>
+                    <th>Fracción N₁/N</th>
+                    <th>Desviación</th>
+                  </tr>
+                </thead>
+                <tbody id="table-body-galton">
+                  <tr class="empty-row">
+                    <td colspan="5">Aún no hay mediciones. Inclina o agita el tablero.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Mathematical Panel -->
+      <section class="tab-panel" id="panel-math">
+        <div class="math-intro">
+          <h2><i class="fa-solid fa-calculator text-indigo"></i> Explicación Matemática de la Irreversibilidad y Fluctuación</h2>
+          <p>La probabilidad en sistemas mecánicos y térmicos gobierna cómo los estados microscópicos caóticos se traducen en estados macroscópicos estables. A continuación, observa cómo las fórmulas fundamentales del sistema se renderizan en calidad de libro científico, sustituyendo valores en vivo con la simulación del Galton.</p>
+        </div>
+
+        <div class="math-grid">
+          <!-- Equation 1: Probability -->
+          <div class="math-card">
+            <div class="math-card-badge">FÓRMULA 1: DISTRIBUCIÓN DE PROBABILIDAD</div>
+            <h3>Probabilidad del Microestado</h3>
+            <p class="math-desc">Calcula la probabilidad exacta de encontrar exactamente <span class="math-inline">N_1</span> partículas en la ranura izquierda de un total de <span class="math-inline">N</span> partículas, asumiendo simetría estadística.</p>
+            
+            <!-- Target element for KaTeX rendering -->
+            <div class="formula-box" id="equation-prob-latex"></div>
+
+            <div class="live-calculation">
+              <h4>Sustitución en Vivo:</h4>
+              <!-- Dynamic KaTeX substitutions -->
+              <div class="formula-box formula-box-small" id="equation-prob-substituted"></div>
+              <div class="calc-steps" id="calc-prob-steps">
+                <!-- Additional step notes -->
+              </div>
+            </div>
+
+            <div class="math-explanation">
+              <i class="fa-solid fa-info-circle text-purple"></i>
+              <p>Esta es la distribución binomial. Representa cuántos microestados posibles dan lugar al macroestado macroscópico observado (<span class="math-inline">N_1</span>). El macroestado con <span class="math-inline">N_1 \approx N/2</span> es el que tiene la mayor cantidad de microestados posibles, por lo que es el estado de máxima probabilidad (Equilibrio / Máxima Entropía).</p>
+            </div>
+          </div>
+
+          <!-- Equation 2: Stirling / Fluctuations -->
+          <div class="math-card">
+            <div class="math-card-badge">FÓRMULA 2: ANCHURA DE LA DISTRIBUCIÓN</div>
+            <h3>Fluctuación Relativa Esperada</h3>
+            <p class="math-desc">Mide la desviación típica (ancho relativo de la distribución estadística) en torno al valor de equilibrio 0.50. Utiliza la aproximación de Stirling para sistemas de partículas.</p>
+            
+            <!-- Target element for KaTeX rendering -->
+            <div class="formula-box" id="equation-stirling-latex"></div>
+
+            <div class="live-calculation">
+              <h4>Cálculo en Vivo:</h4>
+              <div class="formula-box formula-box-small" id="equation-stirling-substituted"></div>
+              <div class="calc-steps" id="calc-stirling-steps">
+                <!-- Stirling steps notes -->
+              </div>
+            </div>
+
+            <div class="math-explanation">
+              <i class="fa-solid fa-triangle-exclamation text-amber"></i>
+              <p><strong>El límite termodinámico:</strong> A medida que el número de partículas <span class="math-inline">N</span> aumenta, la fluctuación relativa <span class="math-inline">\Delta</span> disminuye drásticamente. Para <span class="math-inline">N=10</span>, la fluctuación es del <span class="math-inline">\sim 41\%</span>, haciendo que el desequilibrio sea común. Pero en un sistema macroscópico con <span class="math-inline">N \approx 10^{23}</span> átomos, la fluctuación es inferior al <span class="math-inline">10^{-11}\%</span>, lo que hace que las leyes macroscópicas parezcan 100% deterministas e irreversibles.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key metrics card -->
+        <div class="info-card math-key-facts">
+          <h3><i class="fa-solid fa-list-check text-success"></i> Datos Clave de este Estado</h3>
+          <div class="facts-grid">
+            <div class="fact-item">
+              <span class="fact-label">Número total de partículas (<span class="math-inline">N</span>):</span>
+              <strong id="fact-val-n" class="text-white">50</strong>
+            </div>
+            <div class="fact-item">
+              <span class="fact-label">Configuración actual (<span class="math-inline">N_1 - N_2</span>):</span>
+              <strong id="fact-val-n1n2" class="text-white">50 - 0</strong>
+            </div>
+            <div class="fact-item">
+              <span class="fact-label">Microestados posibles (<span class="math-inline">2^N</span>):</span>
+              <strong id="fact-val-microstates" class="text-purple">1.13 × 10¹⁵</strong>
+            </div>
+            <div class="fact-item">
+              <span class="fact-label">Multiplicidad del estado actual (<span class="math-inline">\Omega</span>):</span>
+              <strong id="fact-val-multiplicity" class="text-amber">1</strong>
+            </div>
+            <div class="fact-item">
+              <span class="fact-label">Probabilidad del estado actual (<span class="math-inline">P</span>):</span>
+              <strong id="fact-val-prob" class="text-cyan">0.00%</strong>
+            </div>
+            <div class="fact-item">
+              <span class="fact-label">Entropía estadística (<span class="math-inline">S/k_B</span>):</span>
+              <strong id="fact-val-entropy" class="text-rose">0.00</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Thermal Conduction -->
+      <section class="tab-panel" id="panel-thermal">
+        <div class="grid-layout">
+          <!-- Thermal canvas visualizer -->
+          <div class="visualizer-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-fire text-rose"></i> Sólidos Cristalinos en Contacto Térmico</h2>
+              <div class="live-indicators">
+                <span class="indicator badge-left">Sólido A: <strong id="val-temp-a">100.0</strong>°C</span>
+                <span class="indicator badge-right">Sólido B: <strong id="val-temp-b">20.0</strong>°C</span>
+                <span class="indicator badge-purple">Gradiente: <strong id="val-thermal-state">Gradiente Máximo</strong></span>
+              </div>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-thermal"></canvas>
+              <!-- Tooltip element -->
+              <div id="atom-tooltip" class="atom-tooltip hidden"></div>
+            </div>
+            <div class="canvas-status">
+              <span class="status-dot orange animate-pulse"></span> <span>Simulación Molecular Activa. Haga clic en cualquier átomo.</span>
+            </div>
+          </div>
+
+          <!-- Live Graph B: Temp vs Time -->
+          <div class="chart-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-temperature-half text-rose"></i> Gráfico B: Temperatura vs. Tiempo</h3>
+              <span class="chart-badge text-rose">En Vivo</span>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chart-thermal"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Card at Bottom -->
+        <div class="controls-card thermal-bottom-controls">
+          <h2><i class="fa-solid fa-sliders text-cyan"></i> Controles de Simulación Térmica</h2>
+          <div class="controls-layout-three">
+            <div class="control-group">
+              <label class="control-label" for="slider-temp-a">
+                <span>Temp. Inicial Sólido A (Caliente)</span>
+                <span class="control-value text-rose" id="val-slider-temp-a">100°C</span>
+              </label>
+              <input type="range" id="slider-temp-a" min="50" max="150" value="100" class="premium-slider slider-hot">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-temp-b">
+                <span>Temp. Inicial Sólido B (Frío)</span>
+                <span class="control-value text-cyan" id="val-slider-temp-b">20°C</span>
+              </label>
+              <input type="range" id="slider-temp-b" min="0" max="49" value="20" class="premium-slider slider-cold">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-thermal-speed">
+                <span>Velocidad de Simulación</span>
+                <span class="control-value" id="val-thermal-speed">1.0x</span>
+              </label>
+              <input type="range" id="slider-thermal-speed" min="0.1" max="10.0" step="0.1" value="1.0" class="premium-slider">
+              <div class="slider-ticks">
+                <span>Lento (0.1x)</span>
+                <span>Normal (1.0x)</span>
+                <span>Máx (10.0x)</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="action-buttons-row">
+            <button id="btn-play-thermal" class="btn btn-primary btn-glow-coral">
+              <i class="fa-solid fa-play"></i> Iniciar Conducción
+            </button>
+            <button id="btn-reset-thermal" class="btn btn-danger">
+              <i class="fa-solid fa-rotate-left"></i> Reiniciar
+            </button>
+            <div class="info-note-inline">
+              <i class="fa-solid fa-wave-square text-cyan"></i>
+              <p>Los átomos del cuerpo caliente (rojo) vibran a altas amplitudes. Al iniciar el contacto, los enlaces de acople brillarán en rojo en base al calor transferido de forma irreversible.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Molecular Diffusion -->
+      <section class="tab-panel" id="panel-diffusion">
+        <div class="grid-layout">
+          <!-- Gas Diffusion Simulation Visualizer -->
+          <div class="visualizer-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-atom text-cyan"></i> Gas Ideal: Expansión Libre y Difusión</h2>
+              <div class="live-indicators">
+                <span class="indicator badge-left">N₁ (Izq): <strong id="val-diff-n1">0</strong></span>
+                <span class="indicator badge-right">N₂ (Der): <strong id="val-diff-n2">0</strong></span>
+                <span class="indicator badge-purple">N₁/N: <strong id="val-diff-frac">0.00</strong></span>
+              </div>
+            </div>
+            <div class="canvas-container">
+              <canvas id="canvas-diffusion"></canvas>
+              <div class="canvas-overlay" id="diffusion-overlay">Presiona "Iniciar Difusión" para liberar el gas</div>
+            </div>
+            <div class="canvas-status" id="diffusion-status-bar">
+              <span class="status-dot green"></span> <span id="diffusion-status-text">Listo para iniciar</span>
+            </div>
+          </div>
+
+          <!-- Live Graph C: Gas Fraction vs Time -->
+          <div class="chart-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-line text-cyan"></i> Gráfico C: Fracción de Gas en Cámara Izquierda (<span class="math-inline">N_1/N</span>)</h3>
+              <span class="chart-badge text-cyan">En Vivo</span>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="chart-diffusion"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls for Molecular Diffusion -->
+        <div class="controls-card diffusion-bottom-controls">
+          <h2><i class="fa-solid fa-sliders text-cyan"></i> Controles del Gas Molecular</h2>
+          <div class="controls-layout-three">
+            <div class="control-group">
+              <label class="control-label">
+                <span>Número de Moléculas (<span class="math-inline">N</span>)</span>
+                <span class="control-value text-purple" id="label-diff-n">50 gas</span>
+              </label>
+              <div class="btn-group-segmented">
+                <button class="btn-segment-diff" data-val="20">20</button>
+                <button class="btn-segment-diff active" data-val="50">50</button>
+                <button class="btn-segment-diff" data-val="100">100</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-diff-aperture">
+                <span>Ancho del Orificio Divisor</span>
+                <span class="control-value" id="val-diff-aperture">30%</span>
+              </label>
+              <input type="range" id="slider-diff-aperture" min="10" max="70" value="30" class="premium-slider">
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-diff-temp">
+                <span>Temperatura del Gas (Velocidad)</span>
+                <span class="control-value text-rose" id="val-diff-temp">Normal (1.0x)</span>
+              </label>
+              <input type="range" id="slider-diff-temp" min="0.2" max="10.0" step="0.1" value="1.0" class="premium-slider slider-hot">
+            </div>
+          </div>
+          
+          <div class="action-buttons-row">
+            <button id="btn-play-diffusion" class="btn btn-primary btn-glow-purple">
+              <i class="fa-solid fa-play"></i> Iniciar Difusión
+            </button>
+            <button id="btn-reset-diffusion" class="btn btn-danger">
+              <i class="fa-solid fa-rotate-left"></i> Reiniciar
+            </button>
+            <div class="info-note-inline">
+              <i class="fa-solid fa-lightbulb note-icon"></i>
+              <p>Moléculas en movimiento rectilíneo uniforme desordenado (gas ideal sin gravedad). Inicialmente concentradas a la izquierda, pasan aleatoriamente al lado derecho demostrando la irreversibilidad estadística de la dispersión de un gas.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: History and Q&A -->
+      <section class="tab-panel" id="panel-history">
+        <!-- Part 1: History Icons -->
+        <div class="history-section">
+          <h2 class="section-title"><i class="fa-solid fa-monument text-amber"></i> Los Arquitectos del Caos y la Entropía</h2>
+          <div class="history-grid">
+            <!-- Boltzmann Card -->
+            <div class="history-card">
+              <div class="author-portrait">
+                <svg viewBox="0 0 100 100" class="portrait-svg">
+                  <circle cx="50" cy="50" r="48" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+                  <path d="M50 35 C42 35, 38 42, 38 48 C38 60, 50 68, 50 68 C50 68, 62 60, 62 48 C62 42, 58 35, 50 35 Z" fill="#475569"/>
+                  <circle cx="45" cy="46" r="3" fill="#e2e8f0"/>
+                  <circle cx="55" cy="46" r="3" fill="#e2e8f0"/>
+                  <path d="M35 48 C35 62, 50 78, 50 78 C50 78, 65 62, 65 48 C65 44, 62 40, 50 40 C38 40, 35 44, 35 48 Z" fill="#64748b" opacity="0.8"/>
+                  <path d="M42 62 C42 62, 50 67, 58 62" stroke="#475569" stroke-width="2" fill="none"/>
+                  <text x="50" y="88" text-anchor="middle" fill="#e2e8f0" font-size="7" font-weight="bold">L. BOLTZMANN</text>
+                </svg>
+              </div>
+              <div class="author-info">
+                <h3>Ludwig Boltzmann <span class="author-dates">(1844 – 1906)</span></h3>
+                <p class="author-tagline">El inventor de la interpretación estadística de la materia.</p>
+                <p class="author-bio">Estableció que la <strong>Entropía (<span class="math-inline">S = k_B \ln \Omega</span>)</strong> no es un fluido misterioso, sino una medida directa de la probabilidad o "desorden" microscópico. Demostró que el aumento de la entropía (Segunda Ley) es puramente probabilístico: el estado desordenado es simplemente el más probable. Su revolucionario enfoque fue rechazado duramente por científicos de su época antes de ser universalmente aceptado.</p>
+                <div class="formula-callout" id="history-boltzmann-eq"></div>
+              </div>
+            </div>
+
+            <!-- Maxwell Card -->
+            <div class="history-card">
+              <div class="author-portrait">
+                <svg viewBox="0 0 100 100" class="portrait-svg">
+                  <circle cx="50" cy="50" r="48" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                  <path d="M50 32 C43 32, 40 38, 40 46 C40 56, 50 66, 50 66 C50 66, 60 56, 60 46 C60 38, 57 32, 50 32 Z" fill="#475569"/>
+                  <circle cx="46" cy="44" r="3" fill="#e2e8f0"/>
+                  <circle cx="54" cy="44" r="3" fill="#e2e8f0"/>
+                  <path d="M38 46 C38 68, 50 82, 50 82 C50 82, 62 68, 62 46 C62 42, 59 38, 50 38 C41 38, 38 42, 38 46 Z" fill="#cbd5e1" opacity="0.85"/>
+                  <path d="M44 58 C44 58, 50 63, 56 58" stroke="#94a3b8" stroke-width="2" fill="none"/>
+                  <text x="50" y="90" text-anchor="middle" fill="#e2e8f0" font-size="7" font-weight="bold">J. CLERK MAXWELL</text>
+                </svg>
+              </div>
+              <div class="author-info">
+                <h3>James Clerk Maxwell <span class="author-dates">(1831 – 1879)</span></h3>
+                <p class="author-tagline">El físico que unió el magnetismo con la luz y la teoría de gases.</p>
+                <p class="author-bio">Desarrolló la primera teoría de distribución de velocidades para las moléculas de un gas (Distribución de Maxwell-Boltzmann). En 1867 ideó la paradoja del <strong>"Demonio de Maxwell"</strong>: una criatura microscópica que separa moléculas rápidas de lentas a través de una compuerta. Este experimento mental demostró que para violar la segunda ley se requiere información, vinculando la termodinámica con la teoría de la información.</p>
+                <div class="formula-callout" id="history-maxwell-eq"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Facts & Did you know Section (Vibrant and high distinction) -->
+        <div class="key-facts-section">
+          <h3><i class="fa-solid fa-lightbulb text-amber animate-pulse"></i> Datos Clave e Importancia del Tema</h3>
+          <div class="cards-carousel">
+            <div class="fact-card border-purple">
+              <span class="fact-card-number">01</span>
+              <h4>La Flecha del Tiempo</h4>
+              <p>Las leyes de la mecánica cuántica e industrial son simétricas: pueden ir hacia adelante o atrás en el tiempo. Sin embargo, la termodinámica introduce la <strong>irreversibilidad</strong>: los sistemas evolucionan del orden al caos porque hay infinitamente más formas de desordenar un sistema que de mantenerlo ordenado. Así nace la flecha del tiempo.</p>
+            </div>
+            
+            <div class="fact-card border-coral">
+              <span class="fact-card-number">02</span>
+              <h4>El Demonio de Maxwell en la Computación</h4>
+              <p>El Demonio de Maxwell demostró que la información es física. En 1961, Rolf Landauer enunció que borrar 1 bit de información disipa un calor mínimo equivalente a <span class="math-inline">k_B T \ln 2</span>. Esto significa que los procesadores modernos disipan calor en parte por borrar datos, lo que establece un límite físico fundamental a la eficiencia informática.</p>
+            </div>
+
+            <div class="fact-card border-cyan">
+              <span class="fact-card-number">03</span>
+              <h4>El Límite Termodinámico</h4>
+              <p>¿Por qué el calor fluye estrictamente del objeto caliente al frío? Porque la probabilidad de que todos los átomos calientes de un metal "decidan" por azar vibrar más y enfriar el otro cuerpo es de aproximadamente 1 entre <span class="math-inline">10^{10^{20}}</span>. No está prohibido por las leyes del movimiento básico, sino que es estadísticamente imposible.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Part 2: Quiz Module -->
+        <div class="quiz-section">
+          <h2><i class="fa-solid fa-circle-question text-green"></i> Cuestionario de Autoevaluación</h2>
+          <p class="quiz-intro">Comprueba tus conocimientos sobre la naturaleza probabilística de los prcesos irreversibles. El cuestionario contiene 20 preguntas aleatorias en cada carga.</p>
+          
+          <div class="quiz-score-bar">
+            <span>Puntuación: <strong id="quiz-correct">0</strong> de <strong id="quiz-total">20</strong> correctas</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="quiz-progress"></div>
+            </div>
+          </div>
+
+          <!-- Target container for dynamic questions in simulation.js -->
+          <div class="quiz-questions-container" id="quiz-container"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 Simulador Termodinámico Interactivo. Diseñado para la enseñanza y comprensión de la física estadística de procesos irreversibles.</p>
+      <div class="footer-links">
+        <span>Licencia Creative Commons (CC BY-NC)</span>
+        <span>|</span>
+        <span>PhET Inspiration</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Simulation Logic Script -->
+  <script src="simulation.js?v=2.1"></script>
+</body>
+</html>
